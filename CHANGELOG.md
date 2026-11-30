@@ -2,6 +2,14 @@
 
 All notable changes to `laravel-sluggable` will be documented in this file
 
+## 6.0.1 - 2026-11-30
+
+### Fixes
+
+- Keep zero-padded slug suffixes distinct when finding the next available slug. If `example` and `example-01` exist, a new `Example` now receives `example-1` instead of `example-2`. Existing stored slugs are not changed. Thanks to @FarjadAkbar for the fix and regression test in #325.
+
+**Full changelog**: https://github.com/spatie/laravel-sluggable/compare/6.0.0...6.0.1
+
 ## 6.0.0 - 2026-11-13
 
 ### Breaking changes
