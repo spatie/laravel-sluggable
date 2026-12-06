@@ -95,7 +95,57 @@ it('handles fields that are not translatable', function () {
 
     expect($this->testModel->slug)->toBe('name-en-awesome');
     expect($this->testModel->getTranslation('slug', 'nl'))->toBe('name-nl-awesome');
+
+    $this->testModel->non_translatable_field = 'updated';
+    $this->testModel->save();
+
+    $model = $this->testModel->fresh();
+
+    expect($model->getTranslation('slug', 'en'))->toBe('name-en-updated');
+    expect($model->getTranslation('slug', 'nl'))->toBe('name-nl-updated');
 });
+
+it('updates only eligible slugs when a shared source field changes', function (?string $manualSlug, ?string $option, string $expectedEnglish, string $expectedDutch) {
+    $options = SlugOptions::create()
+        ->generateSlugsFrom(['name', 'non_translatable_field'])
+        ->saveSlugsTo('slug');
+
+    if ($option !== null) {
+        $options->{$option}();
+    }
+
+    $existing = new TranslatableModel([
+        'name' => ['en' => 'Guide', 'nl' => 'Handleiding'],
+        'non_translatable_field' => '2026',
+    ]);
+    $existing->useSlugOptions($options);
+    $existing->save();
+
+    $model = new TranslatableModel([
+        'name' => ['en' => 'Guide', 'nl' => 'Gids'],
+        'non_translatable_field' => '2025',
+    ]);
+    $model->useSlugOptions($options);
+
+    if ($manualSlug !== null) {
+        $model->setTranslation('slug', 'en', $manualSlug);
+    }
+
+    $model->save();
+    $model->update(['non_translatable_field' => '2026']);
+
+    $model->refresh();
+
+    expect($model->getTranslation('slug', 'en'))->toBe($expectedEnglish);
+    expect($model->getTranslation('slug', 'nl'))->toBe($expectedDutch);
+    expect($existing->fresh()->getTranslation('slug', 'en'))->toBe('guide-2026');
+})->with([
+    'collision in English only' => [null, null, 'guide-2026-1', 'gids-2026'],
+    'distinct manual slug' => ['my-guide', null, 'my-guide', 'gids-2026'],
+    'manual slug matches the generated slug' => ['guide-2025', null, 'guide-2026-1', 'gids-2026'],
+    'updates disabled' => [null, 'doNotGenerateSlugsOnUpdate', 'guide-2025', 'gids-2025'],
+    'existing slugs protected' => [null, 'preventOverwrite', 'guide-2025', 'gids-2025'],
+]);
 
 it('uses the fallback language if one of the fields is not translated', function () {
     $this->testModel->useSlugOptions(
