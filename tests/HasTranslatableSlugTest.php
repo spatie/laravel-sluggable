@@ -95,6 +95,14 @@ it('handles fields that are not translatable', function () {
 
     expect($this->testModel->slug)->toBe('name-en-awesome');
     expect($this->testModel->getTranslation('slug', 'nl'))->toBe('name-nl-awesome');
+
+    $this->testModel->non_translatable_field = 'updated';
+    $this->testModel->save();
+
+    $model = $this->testModel->fresh();
+
+    expect($model->getTranslation('slug', 'en'))->toBe('name-en-updated');
+    expect($model->getTranslation('slug', 'nl'))->toBe('name-nl-updated');
 });
 
 it('uses the fallback language if one of the fields is not translated', function () {

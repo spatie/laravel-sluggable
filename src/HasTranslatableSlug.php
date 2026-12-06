@@ -168,7 +168,15 @@ trait HasTranslatableSlug
     protected function getOriginalSourceString(): string
     {
         return $this->buildTranslatableSourceString(
-            fn (string $fieldName): string => $this->getOriginal($fieldName)[$this->getLocale()] ?? '',
+            function (string $fieldName): string {
+                $original = $this->getOriginal($fieldName);
+
+                if ($this->isTranslatableAttribute($fieldName)) {
+                    return (string) ($original[$this->getLocale()] ?? '');
+                }
+
+                return (string) $original;
+            },
         );
     }
 
