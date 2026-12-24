@@ -88,7 +88,7 @@ trait HasTranslatableSlug
                 }
             }
 
-            $this->withLocale($locale, function () use ($slugField, $locale, $action): void {
+            $this->withModelLocale($locale, function () use ($slugField, $locale, $action): void {
                 $slug = $this->generateNonUniqueSlug();
 
                 if ($this->slugOptions->generateUniqueSlugs) {
@@ -101,6 +101,22 @@ trait HasTranslatableSlug
                 $this->setTranslation($slugField, $locale, $slug);
             });
         });
+    }
+
+    /**
+     * A locale set on the model takes precedence over the app locale, so both need to be swapped.
+     */
+    protected function withModelLocale(string $locale, Closure $callback): void
+    {
+        $originalLocale = $this->translationLocale;
+
+        try {
+            $this->translationLocale = $locale;
+
+            $this->withLocale($locale, $callback);
+        } finally {
+            $this->translationLocale = $originalLocale;
+        }
     }
 
     protected function generateNonUniqueSlug(): string
