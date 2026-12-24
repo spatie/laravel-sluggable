@@ -48,6 +48,64 @@ it('can update all translations', function () {
     expect($this->testModel->getTranslation('slug', 'nl'))->toBe('updated-value-nl');
 });
 
+it('keeps the slugs of other locales when saving a model with its own locale', function () {
+    $model = TranslatableModel::create(['name' => ['en' => 'Test value EN', 'nl' => 'Test value NL']]);
+
+    $model = TranslatableModel::find($model->id)->setLocale('nl');
+    $model->name = 'Updated value NL';
+    $model->save();
+
+    expect($model->getTranslations('slug'))->toBe([
+        'en' => 'test-value-en',
+        'nl' => 'updated-value-nl',
+    ]);
+});
+
+it('generates a slug for each translation when creating a model with its own locale', function () {
+    $model = TranslatableModel::usingLocale('nl');
+    $model->name = ['en' => 'Test value EN', 'nl' => 'Test value NL'];
+    $model->save();
+
+    expect($model->getTranslations('slug'))->toBe([
+        'en' => 'test-value-en',
+        'nl' => 'test-value-nl',
+    ]);
+});
+
+it('passes the slug locale to a callable when the model has its own locale', function () {
+    $model = TranslatableModel::usingLocale('nl');
+    $model->useSlugOptions(
+        SlugOptions::createWithLocales(['en', 'nl'])
+            ->generateSlugsFrom(fn (TranslatableModel $model, string $locale) => "{$locale} {$model->name}")
+            ->saveSlugsTo('slug')
+    );
+    $model->name = ['en' => 'Test value EN', 'nl' => 'Test value NL'];
+    $model->save();
+
+    expect($model->getTranslations('slug'))->toBe([
+        'en' => 'en-test-value-en',
+        'nl' => 'nl-test-value-nl',
+    ]);
+});
+
+it('does not change the locale of the model when generating slugs', function (?string $locale, string $expected) {
+    $model = new TranslatableModel;
+
+    if ($locale !== null) {
+        $model->setLocale($locale);
+    }
+
+    $model->name = ['en' => 'Test value EN', 'nl' => 'Test value NL', 'fr' => 'Test value FR'];
+    $model->save();
+
+    app()->setLocale('fr');
+
+    expect($model->slug)->toBe($expected);
+})->with([
+    'own locale' => ['nl', 'test-value-nl'],
+    'app locale' => [null, 'test-value-fr'],
+]);
+
 it('can make the slug unique for each language', function () {
     $this->testModel->setTranslation('name', 'en', 'Test value EN');
     $this->testModel->setTranslation('name', 'nl', 'Test value NL');
